@@ -19,8 +19,8 @@
     <div class="col-lg-7">
         <section class="card custom-card p-4 h-100">
             <h2 class="section-title h4">Надіслати повідомлення</h2>
-            {% from "_macros.html" import render_field %}
-            <form method="post" action="{{ url_for('contacts') }}" novalidate>
+            {% from "macros/form_macros.html" import render_field %}
+            <form method="post" action="{{ url_for('main.contacts') }}" novalidate>
                 {{ form.hidden_tag() }}
                 {{ render_field(form.name, placeholder="Введіть ваше ім'я") }}
                 {{ render_field(form.email, placeholder="name@example.com") }}

@@ -5,8 +5,10 @@ import shutil
 import tempfile
 import unittest
 
-from app import app
+from app import create_app
 from app.products import repo
+
+app = create_app("testing")
 
 PNG_BYTES = (
     b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00\x1f\x15\xc4\x89"

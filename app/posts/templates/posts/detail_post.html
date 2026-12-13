@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+
+{% block css %}
+    <link rel="stylesheet" href="{{ url_for('posts.static', filename='css/posts.css') }}">
+{% endblock %}
+
+{% block content %}
+<article class="card custom-card post-detail p-4">
+    <div class="d-flex flex-wrap gap-2 mb-2">
+        <span class="post-category post-category-{{ post.category }}">{{ post.category | category_label }}</span>
+        {% if not post.is_active %}
+            <span class="badge bg-secondary align-self-center">Неактивний</span>
+        {% endif %}
+    </div>
+    <h1 class="section-title h3">{{ post.title }}</h1>
+    <p class="post-meta">
+        <span>Автор: <strong>{{ post.author }}</strong></span>
+        <span>Дата: {{ post.posted.strftime('%Y-%m-%d %H:%M') }}</span>
+    </p>
+    <div class="post-content">{{ post.content }}</div>
+    <hr>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="{{ url_for('posts.all_posts') }}" class="btn btn-secondary">&larr; До постів</a>
+        <a href="{{ url_for('posts.update_post', id=post.id) }}" class="btn btn-primary">Edit</a>
+        <a href="{{ url_for('posts.delete_post', id=post.id) }}" class="btn btn-danger">Delete</a>
+    </div>
+</article>
+{% endblock %}

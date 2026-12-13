@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+
+{% block css %}
+    <link rel="stylesheet" href="{{ url_for('posts.static', filename='css/posts.css') }}">
+{% endblock %}
+
+{% block content %}
+<section class="posts-page">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <h1 class="posts-heading mb-0">Articles</h1>
+        <a href="{{ url_for('posts.add_post') }}" class="btn btn-primary posts-add-btn">+ Add Post</a>
+    </div>
+
+    {% if posts %}
+    <div class="row g-4">
+        {% for post in posts %}
+        <div class="col-sm-6 col-lg-4">
+            <article class="card post-card h-100">
+                <img src="{{ url_for('posts.static', filename='img/default.jpg') }}" class="card-img-top post-card-img" alt="Post">
+                <div class="card-body d-flex flex-column">
+                    <span class="post-category post-category-{{ post.category }} align-self-start mb-2">{{ post.category | category_label }}</span>
+                    <h2 class="h5 card-title">{{ post.title }}</h2>
+                    <p class="post-date mb-2">{{ post.posted.strftime('%Y-%m-%d %H:%M') }}</p>
+                    <p class="card-text text-muted flex-grow-1">{{ post.content | truncate(100, True, '...') }}</p>
+                    <a href="{{ url_for('posts.detail_post', id=post.id) }}" class="btn btn-outline-primary btn-sm align-self-start">View Post</a>
+                </div>
+            </article>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="card custom-card p-4 text-center text-muted">Постів поки немає. Додайте перший!</div>
+    {% endif %}
+</section>
+{% endblock %}

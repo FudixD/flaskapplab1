@@ -1,8 +1,10 @@
 import os
 import unittest
 
-from app import app
-from app.views import LOG_DIR
+from app import create_app
+
+app = create_app("testing")
+
 
 
 class ContactFormTestCase(unittest.TestCase):
@@ -29,7 +31,7 @@ class ContactFormTestCase(unittest.TestCase):
         self.assertEqual(response.status_code, 302)
         response = self.client.get(response.headers["Location"])
         self.assertIn("успішно надіслано".encode(), response.data)
-        with open(os.path.join(LOG_DIR, "contacts.log"), encoding="utf-8") as f:
+        with open(os.path.join(app.config["LOG_DIR"], "contacts.log"), encoding="utf-8") as f:
             self.assertIn("email=mark@example.com", f.read())
 
     def test_invalid_submission_shows_errors(self):

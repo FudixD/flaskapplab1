@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+
+{% block css %}
+    <link rel="stylesheet" href="{{ url_for('posts.static', filename='css/posts.css') }}">
+{% endblock %}
+
+{% block content %}
+<section class="card custom-card post-form p-4 mx-auto text-center">
+    <h1 class="h3 text-danger mb-3">Видалити пост?</h1>
+    <p class="lead">Ви дійсно хочете видалити пост <strong>«{{ post.title }}»</strong>?</p>
+    <p class="text-muted">Цю дію неможливо скасувати.</p>
+    <form method="post" action="{{ url_for('posts.delete_post', id=post.id) }}" class="d-flex justify-content-center gap-2">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-danger px-4">Так, видалити</button>
+        <a href="{{ url_for('posts.detail_post', id=post.id) }}" class="btn btn-outline-secondary px-4">Скасувати</a>
+    </form>
+</section>
+{% endblock %}

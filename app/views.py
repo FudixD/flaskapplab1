@@ -1,35 +1,43 @@
 import logging
 import os
 
-from flask import request, redirect, url_for, render_template, flash
-from . import app
+from flask import Blueprint, current_app, flash, redirect, render_template, request, url_for
+
 from .forms import ContactForm, SUBJECT_CHOICES
 
-LOG_DIR = os.path.join(os.path.dirname(app.root_path), "logs")
-os.makedirs(LOG_DIR, exist_ok=True)
-
-contact_logger = logging.getLogger("contacts")
-contact_logger.setLevel(logging.INFO)
-if not contact_logger.handlers:
-    _handler = logging.FileHandler(os.path.join(LOG_DIR, "contacts.log"), encoding="utf-8")
-    _handler.setFormatter(logging.Formatter("%(asctime)s | %(levelname)s | %(message)s"))
-    contact_logger.addHandler(_handler)
+main_bp = Blueprint("main", __name__)
 
 
-@app.route("/")
+def _contact_logger():
+    log_dir = current_app.config["LOG_DIR"]
+    log_path = os.path.join(log_dir, "contacts.log")
+    logger = logging.getLogger("contacts")
+    logger.setLevel(logging.INFO)
+    if not any(getattr(h, "baseFilename", None) == os.path.abspath(log_path) for h in logger.handlers):
+        for handler in list(logger.handlers):
+            logger.removeHandler(handler)
+            handler.close()
+        os.makedirs(log_dir, exist_ok=True)
+        handler = logging.FileHandler(log_path, encoding="utf-8")
+        handler.setFormatter(logging.Formatter("%(asctime)s | %(levelname)s | %(message)s"))
+        logger.addHandler(handler)
+    return logger
+
+
+@main_bp.route("/")
 def resume():
     return render_template("resume.html", title="Резюме: Марк Ткачук")
 
 
-@app.route("/contacts", methods=["GET", "POST"])
-@app.route("/contact", methods=["GET", "POST"])
+@main_bp.route("/contacts", methods=["GET", "POST"])
+@main_bp.route("/contact", methods=["GET", "POST"])
 def contacts():
     form = ContactForm()
 
     if form.validate_on_submit():
         subject = dict(SUBJECT_CHOICES).get(form.subject.data, form.subject.data)
         try:
-            contact_logger.info(
+            _contact_logger().info(
                 "name=%s | email=%s | phone=%s | subject=%s | message=%s",
                 form.name.data,
                 form.email.data,
@@ -39,10 +47,10 @@ def contacts():
             )
         except Exception:
             flash("Не вдалося зберегти повідомлення. Спробуйте пізніше.", "danger")
-            return redirect(url_for("contacts"))
+            return redirect(url_for("main.contacts"))
 
         flash(f"Дякуємо, {form.name.data}! Ваше повідомлення успішно надіслано.", "success")
-        return redirect(url_for("contacts"))
+        return redirect(url_for("main.contacts"))
 
     if request.method == "POST":
         flash("Повідомлення не надіслано: виправте помилки у формі.", "danger")
@@ -50,7 +58,7 @@ def contacts():
     return render_template("contacts.html", form=form, title="Контакти: Марк Ткачук")
 
 
-@app.route("/homepage")
+@main_bp.route("/homepage")
 def home():
     agent = request.user_agent
     return render_template("homepage.html", agent=agent, title="Головна сторінка")
