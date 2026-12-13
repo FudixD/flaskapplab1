@@ -6,6 +6,7 @@
         <div class="card custom-card p-4">
             <h1 class="display-6 fw-light text-center mb-4">Login</h1>
             <form method="post" action="{{ url_for('users.login') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="mb-3">
                     <label for="username" class="form-label">User name</label>
                     <input type="text" class="form-control" id="username" name="username" required autofocus>

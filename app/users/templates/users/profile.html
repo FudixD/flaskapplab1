@@ -13,6 +13,7 @@
     </div>
     <p class="text-muted-theme">Тут ви можете отримати інформацію та вийти з системи.</p>
     <form method="post" action="{{ url_for('users.logout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button type="submit" class="btn btn-danger btn-sm">Вийти</button>
     </form>
 
@@ -20,6 +21,7 @@
 
     <h4>Додати кукі:</h4>
     <form method="post" action="{{ url_for('users.add_cookie') }}" class="row g-3 mb-4">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="col-md-4">
             <label for="cookie-key" class="form-label small">Ключ кукі:</label>
             <input type="text" class="form-control" id="cookie-key" name="key" required>
@@ -39,6 +41,7 @@
 
     <h4>Видалити кукі за ключем:</h4>
     <form method="post" action="{{ url_for('users.delete_cookie') }}" class="mb-4">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <label for="delete-key" class="form-label small">Ключ кукі для видалення:</label>
         <input type="text" class="form-control mb-2" id="delete-key" name="key" required>
         <button type="submit" class="btn btn-warning btn-sm">Видалити кукі за ключем</button>
@@ -46,6 +49,7 @@
 
     <h4>Видалити всі кукі:</h4>
     <form method="post" action="{{ url_for('users.delete_all_cookies') }}" class="mb-4">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button type="submit" class="btn btn-danger btn-sm">Видалити всі кукі</button>
     </form>
 

@@ -31,6 +31,7 @@
                     </li>
                     <li class="nav-item">
                         <form method="post" action="{{ url_for('users.logout') }}" class="d-inline">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <button type="submit" class="btn btn-link nav-link">Вийти</button>
                         </form>
                     </li>

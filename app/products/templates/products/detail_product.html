@@ -2,12 +2,32 @@
 
 {% block content %}
 <section class="card custom-card p-4">
-    <h1 class="section-title h3">{{ product.name }}</h1>
-    <p class="h4 text-primary fw-bold my-2">Ціна: ${{ product.price }}</p>
-    <p class="lead">{{ product.content }}</p>
+    <div class="row g-4">
+        <div class="col-md-5">
+            {% if product.image_url %}
+                <img src="{{ product.image_url }}" class="img-fluid rounded product-detail-img" alt="{{ product.name }}">
+            {% else %}
+                <div class="product-no-image product-detail-img rounded">Немає зображення</div>
+            {% endif %}
+        </div>
+        <div class="col-md-7">
+            <span class="badge custom-badge mb-2">{{ product.category_label }}</span>
+            <h1 class="section-title h3">{{ product.name }}</h1>
+            <p class="h4 text-primary fw-bold my-2">Ціна: ${{ "%.2f"|format(product.price) }}</p>
+            <p class="mb-1"><strong>Кількість:</strong> {{ product.quantity }} шт.</p>
+            <p class="text-muted small"><strong>Додано:</strong> {{ product.created_at }}</p>
+            <p class="lead">{{ product.content }}</p>
+        </div>
+    </div>
     <hr>
-    <a href="{{ url_for('products.list_products') }}" class="btn btn-secondary">
-        &larr; Повернутися до списку товарів
-    </a>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="{{ url_for('products.list_products') }}" class="btn btn-secondary">&larr; До списку товарів</a>
+        <a href="{{ url_for('products.edit_product', product_id=product.id) }}" class="btn btn-primary">Редагувати</a>
+        <form method="post" action="{{ url_for('products.delete_product', product_id=product.id) }}"
+              data-confirm="Видалити товар «{{ product.name }}»?" onsubmit="return confirm(this.dataset.confirm);">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-danger">Видалити</button>
+        </form>
+    </div>
 </section>
 {% endblock %}

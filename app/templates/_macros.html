@@ -1,0 +1,16 @@
+{% macro render_field(field, placeholder="") %}
+<div class="mb-3">
+    {{ field.label(class="form-label") }}
+    {% set css = "form-select" if field.type == "SelectField" else "form-control" %}
+    {% if field.errors %}
+        {{ field(class=css ~ " is-invalid", placeholder=placeholder, **kwargs) }}
+        <div class="invalid-feedback">
+            {% for error in field.errors %}
+                <div>{{ error }}</div>
+            {% endfor %}
+        </div>
+    {% else %}
+        {{ field(class=css, placeholder=placeholder, **kwargs) }}
+    {% endif %}
+</div>
+{% endmacro %}

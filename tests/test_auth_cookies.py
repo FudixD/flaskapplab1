@@ -6,6 +6,7 @@ class AuthCookiesTestCase(unittest.TestCase):
 
     def setUp(self):
         app.config["TESTING"] = True
+        app.config["WTF_CSRF_ENABLED"] = False
         self.client = app.test_client()
 
     def login(self, username="admin", password="admin123"):

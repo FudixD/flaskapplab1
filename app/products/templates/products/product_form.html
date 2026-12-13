@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% from "_macros.html" import render_field %}
+
+{% block content %}
+<section class="card custom-card p-4 mx-auto" style="max-width: 680px;">
+    <h1 class="section-title h3">{{ "Редагування товару" if product else "Новий товар" }}</h1>
+
+    <form method="post" enctype="multipart/form-data" novalidate>
+        {{ form.hidden_tag() }}
+        {{ render_field(form.name, placeholder="Назва товару") }}
+        {{ render_field(form.content, placeholder="Опис товару") }}
+        <div class="row">
+            <div class="col-md-6">{{ render_field(form.price, placeholder="0.00", step="0.01", min="0.01", type="number") }}</div>
+            <div class="col-md-6">{{ render_field(form.quantity, placeholder="0", min="0") }}</div>
+        </div>
+        {{ render_field(form.category) }}
+
+        {% if product %}
+        <div class="mb-2">
+            <span class="form-label d-block">Поточне зображення:</span>
+            {% if product.image_url %}
+                <img src="{{ product.image_url }}" class="rounded border product-form-img" alt="{{ product.name }}">
+                <div class="form-text">Залиште поле нижче порожнім, щоб зберегти це зображення.</div>
+            {% else %}
+                <span class="text-muted small">немає</span>
+            {% endif %}
+        </div>
+        {% endif %}
+        {{ render_field(form.image, accept=".png,.jpg,.jpeg") }}
+
+        <div class="d-flex gap-2">
+            {{ form.submit(class="btn btn-success px-4") }}
+            <a href="{{ url_for('products.detail_product', product_id=product.id) if product else url_for('products.list_products') }}"
+               class="btn btn-outline-secondary">Скасувати</a>
+        </div>
+    </form>
+</section>
+{% endblock %}
