@@ -21,9 +21,28 @@
                         <a class="nav-link" href="{{ url_for('products.list_products') }}">Products</a>
                     </li>
                 </ul>
-                <div class="d-flex">
-                    <a class="btn btn-outline-light btn-sm" href="{{ url_for('contacts') }}">Контакти</a>
-                </div>
+                <ul class="navbar-nav ms-auto mb-2 mb-lg-0 align-items-lg-center gap-lg-2">
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('users.profile') }}">Профіль</a>
+                    </li>
+                    {% if session.get('username') %}
+                    <li class="nav-item">
+                        <span class="navbar-text text-light small">👤 {{ session['username'] }}</span>
+                    </li>
+                    <li class="nav-item">
+                        <form method="post" action="{{ url_for('users.logout') }}" class="d-inline">
+                            <button type="submit" class="btn btn-link nav-link">Вийти</button>
+                        </form>
+                    </li>
+                    {% else %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('users.login') }}">Вхід</a>
+                    </li>
+                    {% endif %}
+                    <li class="nav-item">
+                        <a class="btn btn-outline-light btn-sm" href="{{ url_for('contacts') }}">Контакти</a>
+                    </li>
+                </ul>
             </div>
         </div>
     </nav>
