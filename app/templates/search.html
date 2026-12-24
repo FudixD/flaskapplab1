@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+{% from "macros/social_macros.html" import pagination, post_card, user_row with context %}
+
+{% block css %}
+    <link rel="stylesheet" href="{{ url_for('posts.static', filename='css/posts.css') }}">
+{% endblock %}
+
+{% block content %}
+<h1 class="posts-heading mb-4">Пошук</h1>
+<form method="get" class="d-flex gap-2 mb-3" role="search">
+    <input type="hidden" name="type" value="{{ kind }}">
+    <input type="search" name="q" value="{{ q }}" class="form-control" placeholder="Пости, теги або люди" aria-label="Запит" maxlength="100">
+    <button class="btn btn-primary">Знайти</button>
+</form>
+<ul class="nav nav-pills mb-4">
+    <li class="nav-item"><a class="nav-link {{ 'active' if kind == 'posts' }}" href="{{ url_for('main.search', q=q) }}">Пости</a></li>
+    <li class="nav-item"><a class="nav-link {{ 'active' if kind == 'users' }}" href="{{ url_for('main.search', q=q, type='users') }}">Люди</a></li>
+</ul>
+{% if page is none %}
+<p class="text-muted">Введіть запит, щоб почати пошук.</p>
+{% elif not page.items %}
+<p class="text-muted">За запитом «{{ q }}» нічого не знайдено.</p>
+{% elif kind == 'users' %}
+<div class="card custom-card p-4 d-grid gap-3">
+    {% for user in page.items %}{{ user_row(user) }}{% endfor %}
+</div>
+{% else %}
+{% set state = reactions(page.items) %}
+<div class="row g-4">
+    {% for post in page.items %}
+    <div class="col-sm-6 col-lg-4">{{ post_card(post, state) }}</div>
+    {% endfor %}
+</div>
+{% endif %}
+{% if page %}{{ pagination(page) }}{% endif %}
+{% endblock %}

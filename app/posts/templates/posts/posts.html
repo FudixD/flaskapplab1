@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% from "macros/social_macros.html" import pagination, post_card, user_row with context %}
 
 {% block css %}
     <link rel="stylesheet" href="{{ url_for('posts.static', filename='css/posts.css') }}">
@@ -7,36 +8,36 @@
 {% block content %}
 <section class="posts-page">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
-        <h1 class="posts-heading mb-0">Articles</h1>
+        <h1 class="posts-heading mb-0 text-break">{{ heading }}</h1>
         <a href="{{ url_for('posts.add_post') }}" class="btn btn-primary posts-add-btn">+ Add Post</a>
     </div>
 
-    {% if posts %}
-    <div class="row g-4">
-        {% for post in posts %}
-        <div class="col-sm-6 col-lg-4">
-            <article class="card post-card h-100">
-                <img src="{{ url_for('posts.static', filename='img/default.jpg') }}" class="card-img-top post-card-img" alt="Post">
-                <div class="card-body d-flex flex-column">
-                    <span class="post-category post-category-{{ post.category }} align-self-start mb-2">{{ post.category | category_label }}</span>
-                    <h2 class="h5 card-title">{{ post.title }}</h2>
-                    <p class="post-date mb-2">{{ post.posted.strftime('%Y-%m-%d %H:%M') }}{% if post.user %} · {{ post.user.username }}{% endif %}</p>
-                    <p class="card-text text-muted flex-grow-1">{{ post.content | truncate(100, True, '...') }}</p>
-                    {% if post.tags %}
-                    <div class="post-tags mb-3">
-                        {% for tag in post.tags %}
-                        <span class="post-tag">#{{ tag.name }}</span>
-                        {% endfor %}
-                    </div>
-                    {% endif %}
-                    <a href="{{ url_for('posts.detail_post', id=post.id) }}" class="btn btn-outline-primary btn-sm align-self-start">View Post</a>
-                </div>
-            </article>
-        </div>
+    {% if categories %}
+    <div class="d-flex flex-wrap gap-2 mb-4">
+        <a class="btn btn-sm {{ 'btn-outline-secondary' if category else 'btn-dark' }}" href="{{ url_for('posts.all_posts') }}">Усі</a>
+        {% for value, label in categories %}
+        <a class="btn btn-sm {{ 'btn-dark' if category == value else 'btn-outline-secondary' }}" href="{{ url_for('posts.all_posts', category=value) }}">{{ label }}</a>
         {% endfor %}
     </div>
+    {% endif %}
+
+    {% if suggestions %}
+    <div class="card custom-card p-4 mb-4">
+        <h2 class="h6 text-muted mb-3">Кого почитати</h2>
+        <div class="d-grid gap-3">{% for user in suggestions %}{{ user_row(user) }}{% endfor %}</div>
+    </div>
+    {% endif %}
+
+    {% if page.items %}
+    {% set state = reactions(page.items) %}
+    <div class="row g-4">
+        {% for post in page.items %}
+        <div class="col-sm-6 col-lg-4">{{ post_card(post, state) }}</div>
+        {% endfor %}
+    </div>
+    {{ pagination(page) }}
     {% else %}
-    <div class="card custom-card p-4 text-center text-muted">Постів поки немає. Додайте перший!</div>
+    <div class="card custom-card p-4 text-center text-muted">{{ empty or 'Постів поки немає.' }}</div>
     {% endif %}
 </section>
 {% endblock %}

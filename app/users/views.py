@@ -1,13 +1,17 @@
-from flask import flash, make_response, redirect, render_template, request, url_for
+from flask import abort, current_app, flash, make_response, redirect, render_template, request, url_for
 from flask_login import current_user, login_required, login_user, logout_user
 from sqlalchemy import func
 
 from app import db
+from app.images import delete_image, save_image
+from app.posts.models import Post
+from app.posts.queries import paginate, visible_posts
 from . import users_bp
-from .forms import LoginForm, RegistrationForm
-from .models import User
+from .forms import LoginForm, ProfileForm, RegistrationForm
+from .models import Notification, User, follows
 
 COLOR_SCHEMES = ("light", "dark")
+AVATAR_SIZE = 256
 THEME_COOKIE = "color_scheme"
 THEME_COOKIE_MAX_AGE = 60 * 60 * 24 * 365
 
@@ -63,6 +67,9 @@ def login():
         stmt = db.select(User).where(func.lower(User.email) == form.email.data.lower())
         user = db.session.scalar(stmt)
         if user and user.check_password(form.password.data):
+            if user.is_blocked:
+                flash("Ваш акаунт заблоковано адміністратором.", "danger")
+                return redirect(url_for("users.login"))
             login_user(user, remember=form.remember.data)
             flash(f"Ви успішно увійшли як {user.username}!", "success")
             return redirect(_safe_next_url() or url_for("users.account"))
@@ -75,6 +82,93 @@ def login():
 @login_required
 def account():
     return render_template("users/account.html", user=current_user, title="Мій акаунт")
+
+
+@users_bp.route("/account/edit", methods=["GET", "POST"])
+@login_required
+def edit_profile():
+    profile = current_user.profile
+    form = ProfileForm(obj=profile)
+
+    if form.validate_on_submit():
+        old_avatar = profile.avatar
+        if form.avatar.data:
+            profile.avatar = save_image(form.avatar.data.stream, "avatars", AVATAR_SIZE, square=True)
+        elif form.remove_avatar.data:
+            profile.avatar = None
+        profile.bio = form.bio.data.strip()
+        profile.location = form.location.data.strip()
+        profile.email_notifications = form.email_notifications.data
+        db.session.commit()
+        if old_avatar != profile.avatar:
+            delete_image(old_avatar)
+        flash("Профіль оновлено.", "success")
+        return redirect(url_for("users.public_profile", username=current_user.username))
+
+    return render_template("users/edit_profile.html", form=form, title="Редагування профілю")
+
+
+def _public_user(username):
+    user = db.first_or_404(db.select(User).filter_by(username=username))
+    if user.is_blocked and not (current_user.is_authenticated and current_user.is_admin):
+        abort(404)
+    return user
+
+
+def _count_follows(column, user):
+    return db.session.scalar(db.select(func.count()).select_from(follows).where(column == user.id))
+
+
+@users_bp.route("/u/<string:username>")
+def public_profile(username):
+    user = _public_user(username)
+    if current_user.is_authenticated:
+        db.session.execute(
+            db.update(Notification)
+            .where(
+                Notification.user_id == current_user.id,
+                Notification.actor_id == user.id,
+                Notification.kind == "follow",
+            )
+            .values(is_read=True)
+        )
+        db.session.commit()
+    return render_template(
+        "users/public_profile.html",
+        user=user,
+        page=paginate(visible_posts().where(Post.user_id == user.id)),
+        followers=_count_follows(follows.c.followed_id, user),
+        following=_count_follows(follows.c.follower_id, user),
+        title=user.username,
+    )
+
+
+@users_bp.route("/u/<string:username>/<any(followers, following):kind>")
+def user_follows(username, kind):
+    user = _public_user(username)
+    if kind == "followers":
+        stmt = db.select(User).join(follows, follows.c.follower_id == User.id).where(follows.c.followed_id == user.id)
+    else:
+        stmt = db.select(User).join(follows, follows.c.followed_id == User.id).where(follows.c.follower_id == user.id)
+    stmt = stmt.where(User.is_blocked.is_(False)).order_by(User.username)
+    heading = "Підписники" if kind == "followers" else "Підписки"
+    return render_template(
+        "users/follows.html", user=user, heading=heading,
+        page=paginate(stmt, current_app.config["USERS_PER_PAGE"]), title=f"{heading}: {user.username}"
+    )
+
+
+@users_bp.route("/notifications", methods=["GET", "POST"])
+@login_required
+def notifications():
+    if request.method == "POST":
+        db.session.execute(
+            db.update(Notification).where(Notification.user_id == current_user.id).values(is_read=True)
+        )
+        db.session.commit()
+        return redirect(url_for("users.notifications"))
+    stmt = db.select(Notification).filter_by(user_id=current_user.id).order_by(Notification.id.desc())
+    return render_template("users/notifications.html", page=paginate(stmt, 20), title="Сповіщення")
 
 
 @users_bp.route("/list")

@@ -59,7 +59,7 @@
 }
 
 .post-content {
-    white-space: pre-line;
+    overflow-wrap: anywhere;
     font-size: 1.05rem;
 }
 
@@ -87,4 +87,30 @@
     color: #c2410c;
     font-size: 0.8rem;
     font-weight: 600;
+    text-decoration: none;
+}
+
+.post-detail {
+    max-width: 860px;
+}
+
+.post-detail-img {
+    width: 100%;
+    max-height: 460px;
+    object-fit: cover;
+    border-radius: 10px;
+}
+
+.post-content blockquote {
+    padding-left: 14px;
+    border-left: 4px solid #cbd5e1;
+    color: #475569;
+}
+
+.post-content pre {
+    padding: 12px;
+    border-radius: 8px;
+    background-color: #0f172a;
+    color: #e2e8f0;
+    white-space: pre-wrap;
 }

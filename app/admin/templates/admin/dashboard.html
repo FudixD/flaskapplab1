@@ -1,0 +1,28 @@
+{% extends 'admin/layout.html' %}
+
+{% block admin %}
+<div class="row g-3 mb-4">
+    {% for label, value in totals.items() %}
+    <div class="col-6 col-lg-3"><div class="card custom-card p-3"><span class="text-muted">{{ label }}</span><strong class="fs-3">{{ value }}</strong></div></div>
+    {% endfor %}
+</div>
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="card custom-card p-4 h-100">
+            <h2 class="h6 text-muted">Пости й коментарі за 7 днів</h2>
+            {% set peak = [activity | map(attribute=1) | max, 1] | max %}
+            <div class="activity">
+                {% for day, count in activity %}
+                <div class="activity-day"><span>{{ count }}</span><div class="activity-bar" style="height: {{ (count / peak * 120) | round | int }}px"></div><small class="text-muted">{{ day }}</small></div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card custom-card p-4 h-100">
+            <h2 class="h6 text-muted">Найактивніші автори</h2>
+            <ol class="mb-0">{% for name, count in top %}<li>{{ name }}: {{ count }}</li>{% endfor %}</ol>
+        </div>
+    </div>
+</div>
+{% endblock %}

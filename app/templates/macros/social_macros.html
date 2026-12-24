@@ -1,0 +1,89 @@
+{% macro avatar(user, size=40) %}
+{% if user.profile.avatar %}
+<img src="{{ url_for('main.uploads', name=user.profile.avatar) }}" alt="{{ user.username }}" class="avatar" style="width: {{ size }}px; height: {{ size }}px;">
+{% else %}
+<span class="avatar avatar-letter" style="width: {{ size }}px; height: {{ size }}px; font-size: {{ (size * 0.42) | int }}px;">{{ user.username[0] | upper }}</span>
+{% endif %}
+{% endmacro %}
+
+{% macro follow_button(user, following) %}
+{% if current_user.is_authenticated and current_user.id != user.id %}
+<button type="button" class="btn btn-sm {{ 'btn-outline-secondary' if following else 'btn-primary' }}"
+        data-action="follow" data-url="{{ url_for('api.follow_user', user_id=user.id) }}"
+        aria-pressed="{{ 'true' if following else 'false' }}">{{ 'Ви підписані' if following else 'Підписатися' }}</button>
+{% endif %}
+{% endmacro %}
+
+{% macro user_row(user) %}
+<div class="d-flex align-items-center gap-3 user-row">
+    {{ avatar(user, 44) }}
+    <div class="flex-grow-1 user-row-text">
+        <a href="{{ url_for('users.public_profile', username=user.username) }}" class="fw-semibold text-decoration-none">{{ user.username }}</a>
+        <div class="small text-muted text-truncate">{{ user.profile.bio or user.profile.location or 'Користувач FlaskApp' }}</div>
+    </div>
+    {{ follow_button(user, current_user.is_authenticated and current_user.is_following(user)) }}
+</div>
+{% endmacro %}
+
+{% macro reaction_buttons(post, state) %}
+{% set liked = post.id in state.liked %}
+{% set saved = post.id in state.saved %}
+<div class="d-flex align-items-center gap-2 post-actions">
+    <button type="button" class="btn btn-sm btn-action" data-action="like" data-url="{{ url_for('api.like_post', post_id=post.id) }}"
+            aria-pressed="{{ 'true' if liked else 'false' }}" aria-label="Вподобати">♥ <span data-count>{{ post.likes_count }}</span></button>
+    <a class="btn btn-sm btn-action" href="{{ url_for('posts.detail_post', id=post.id) }}#comments" aria-label="Коментарі">💬 <span data-comments>{{ post.comments_count }}</span></a>
+    <button type="button" class="btn btn-sm btn-action ms-auto" data-action="bookmark" data-url="{{ url_for('api.bookmark_post', post_id=post.id) }}"
+            aria-pressed="{{ 'true' if saved else 'false' }}">{{ 'Збережено' if saved else 'Зберегти' }}</button>
+</div>
+{% endmacro %}
+
+{% macro post_card(post, state) %}
+<article class="card post-card h-100">
+    <a href="{{ url_for('posts.detail_post', id=post.id) }}">
+        <img src="{{ url_for('main.uploads', name=post.image) if post.image else url_for('posts.static', filename='img/default.jpg') }}" class="card-img-top post-card-img" alt="" loading="lazy">
+    </a>
+    <div class="card-body d-flex flex-column">
+        <span class="post-category post-category-{{ post.category }} align-self-start mb-2">{{ post.category | category_label }}</span>
+        <h2 class="h5 card-title text-break"><a href="{{ url_for('posts.detail_post', id=post.id) }}" class="text-reset text-decoration-none">{{ post.title }}</a></h2>
+        <p class="post-date mb-2">{{ post.posted.strftime('%Y-%m-%d %H:%M') }}{% if post.user %} · <a href="{{ url_for('users.public_profile', username=post.user.username) }}">{{ post.user.username }}</a>{% endif %}</p>
+        <p class="card-text text-muted flex-grow-1 text-break">{{ post.content_text | truncate(100, True, '...') }}</p>
+        {{ tag_list(post.tags) }}
+        {{ reaction_buttons(post, state) }}
+    </div>
+</article>
+{% endmacro %}
+
+{% macro tag_list(tags) %}
+{% if tags %}
+<div class="post-tags mb-3">
+    {% for tag in tags %}
+    <a class="post-tag" href="{{ url_for('posts.posts_by_tag', name=tag.name) }}">#{{ tag.name }}</a>
+    {% endfor %}
+</div>
+{% endif %}
+{% endmacro %}
+
+{% macro pagination(page) %}
+{% if page.pages > 1 %}
+{% set args = dict(request.args.to_dict(), **(request.view_args or {})) %}
+<nav class="mt-4" aria-label="Сторінки">
+    <ul class="pagination justify-content-center flex-wrap">
+        <li class="page-item {{ 'disabled' if not page.has_prev }}">
+            <a class="page-link" href="{{ url_for(request.endpoint, **dict(args, page=page.prev_num or 1)) }}" aria-label="Попередня">&laquo;</a>
+        </li>
+        {% for number in page.iter_pages(left_edge=1, right_edge=1, left_current=1, right_current=1) %}
+        {% if number %}
+        <li class="page-item {{ 'active' if number == page.page }}">
+            <a class="page-link" href="{{ url_for(request.endpoint, **dict(args, page=number)) }}">{{ number }}</a>
+        </li>
+        {% else %}
+        <li class="page-item disabled"><span class="page-link">…</span></li>
+        {% endif %}
+        {% endfor %}
+        <li class="page-item {{ 'disabled' if not page.has_next }}">
+            <a class="page-link" href="{{ url_for(request.endpoint, **dict(args, page=page.next_num or page.page)) }}" aria-label="Наступна">&raquo;</a>
+        </li>
+    </ul>
+</nav>
+{% endif %}
+{% endmacro %}

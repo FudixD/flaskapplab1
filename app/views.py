@@ -1,9 +1,10 @@
 import logging
 import os
 
-from flask import Blueprint, current_app, flash, redirect, render_template, request, url_for
+from flask import Blueprint, current_app, flash, redirect, render_template, request, send_from_directory, url_for
 
 from .forms import ContactForm, SUBJECT_CHOICES
+from .posts.queries import paginate, search_posts, search_users
 
 main_bp = Blueprint("main", __name__)
 
@@ -62,3 +63,20 @@ def contacts():
 def home():
     agent = request.user_agent
     return render_template("homepage.html", agent=agent, title="Головна сторінка")
+
+
+@main_bp.route("/uploads/<path:name>")
+def uploads(name):
+    return send_from_directory(current_app.config["UPLOAD_FOLDER"], name, max_age=3600)
+
+
+@main_bp.route("/search")
+def search():
+    query = request.args.get("q", "").strip()[:100]
+    kind = "users" if request.args.get("type") == "users" else "posts"
+    page = None
+    if query and kind == "users":
+        page = paginate(search_users(query), current_app.config["USERS_PER_PAGE"])
+    elif query:
+        page = paginate(search_posts(query))
+    return render_template("search.html", q=query, kind=kind, page=page, title="Пошук")

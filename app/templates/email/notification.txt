@@ -1,0 +1,6 @@
+Вітаємо, {{ user.username }}!
+
+{{ actor.username }} {{ text }}{% if post %} «{{ post.title }}»{% endif %}.
+Переглянути: {{ link }}
+
+Вимкнути листи можна в налаштуваннях профілю.

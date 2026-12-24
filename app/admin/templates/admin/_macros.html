@@ -1,0 +1,15 @@
+{% macro search(q) %}
+<form method="get" class="d-flex gap-2 mb-3">
+    <input type="search" name="q" value="{{ q }}" class="form-control" placeholder="Пошук" aria-label="Пошук">
+    <button class="btn btn-primary">Знайти</button>
+</form>
+{% endmacro %}
+
+{% macro action(url, label, style, page, q, confirm=None) %}
+<form method="post" action="{{ url }}" class="d-inline" {% if confirm %}data-confirm="{{ confirm }}"{% endif %}>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="page" value="{{ page.page }}">
+    <input type="hidden" name="q" value="{{ q }}">
+    <button class="btn btn-sm {{ style }}">{{ label }}</button>
+</form>
+{% endmacro %}

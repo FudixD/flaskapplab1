@@ -3,13 +3,14 @@
 
 {% block css %}
     <link rel="stylesheet" href="{{ url_for('posts.static', filename='css/posts.css') }}">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css">
 {% endblock %}
 
 {% block content %}
 <section class="card custom-card post-form p-4 mx-auto">
     <h1 class="section-title h3">{{ "Редагування поста" if post else "Новий пост" }}</h1>
 
-    <form method="post" novalidate>
+    <form method="post" enctype="multipart/form-data" novalidate>
         {{ form.hidden_tag() }}
         {{ render_field(form.title, placeholder="Заголовок поста") }}
         {{ render_field(form.content, placeholder="Текст поста") }}
@@ -17,8 +18,13 @@
             <div class="col-md-6">{{ render_field(form.publish_date) }}</div>
             <div class="col-md-6">{{ render_field(form.category) }}</div>
         </div>
-        {{ render_field(form.author_id) }}
         {{ render_field(form.tags, size=5) }}
+        {{ render_field(form.new_tags, placeholder="наприклад: python, вебдизайн") }}
+        {% if post and post.image %}
+        <img src="{{ url_for('main.uploads', name=post.image) }}" class="product-form-img rounded mb-2 d-block" alt="Поточне зображення">
+        {{ render_field(form.remove_image) }}
+        {% endif %}
+        {{ render_field(form.image, accept=".png,.jpg,.jpeg,.webp") }}
         {{ render_field(form.is_active) }}
 
         <div class="d-flex gap-2">
@@ -28,4 +34,9 @@
         </div>
     </form>
 </section>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js"></script>
+<script src="{{ url_for('static', filename='js/editor.js') }}"></script>
 {% endblock %}

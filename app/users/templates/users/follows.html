@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% from "macros/social_macros.html" import pagination, user_row with context %}
+
+{% block content %}
+<h1 class="h3 mb-3">{{ heading }}: <a href="{{ url_for('users.public_profile', username=user.username) }}">{{ user.username }}</a></h1>
+<div class="card custom-card p-4 d-grid gap-3">
+    {% for item in page.items %}{{ user_row(item) }}{% else %}<p class="text-muted mb-0">Список порожній.</p>{% endfor %}
+</div>
+{{ pagination(page) }}
+{% endblock %}

@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% from "macros/social_macros.html" import avatar, follow_button, pagination, post_card with context %}
+
+{% block css %}
+    <link rel="stylesheet" href="{{ url_for('posts.static', filename='css/posts.css') }}">
+{% endblock %}
+
+{% block content %}
+<section class="card custom-card p-4 mb-4">
+    <div class="d-flex flex-wrap align-items-center gap-4">
+        {{ avatar(user, 96) }}
+        <div class="flex-grow-1 user-row-text">
+            <h1 class="h3 mb-1 text-break">{{ user.username }}{% if user.is_admin %} <span class="badge bg-warning text-dark fs-6">admin</span>{% endif %}</h1>
+            <p class="text-muted mb-2">{% if user.profile.location %}{{ user.profile.location }} · {% endif %}На сайті з {{ user.created_at.strftime('%d.%m.%Y') }}</p>
+            {% if user.profile.bio %}<p class="mb-2 profile-bio">{{ user.profile.bio }}</p>{% endif %}
+            <div class="d-flex flex-wrap gap-3">
+                <span><strong>{{ page.total }}</strong> постів</span>
+                <a href="{{ url_for('users.user_follows', username=user.username, kind='followers') }}"><strong data-followers>{{ followers }}</strong> підписників</a>
+                <a href="{{ url_for('users.user_follows', username=user.username, kind='following') }}"><strong>{{ following }}</strong> підписок</a>
+            </div>
+        </div>
+        {% if current_user.is_authenticated and current_user.id == user.id %}
+        <a href="{{ url_for('users.edit_profile') }}" class="btn btn-outline-primary btn-sm">Редагувати профіль</a>
+        {% else %}
+        {{ follow_button(user, current_user.is_authenticated and current_user.is_following(user)) }}
+        {% endif %}
+    </div>
+</section>
+{% if page.items %}
+{% set state = reactions(page.items) %}
+<div class="row g-4">
+    {% for post in page.items %}
+    <div class="col-sm-6 col-lg-4">{{ post_card(post, state) }}</div>
+    {% endfor %}
+</div>
+{{ pagination(page) }}
+{% else %}
+<div class="card custom-card p-4 text-center text-muted">Постів поки немає.</div>
+{% endif %}
+{% endblock %}

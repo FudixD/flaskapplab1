@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% from "macros/form_macros.html" import render_field %}
+{% from "macros/social_macros.html" import avatar with context %}
+
+{% block content %}
+<section class="card custom-card p-4 mx-auto form-narrow">
+    <h1 class="section-title h3">Редагування профілю</h1>
+    <form method="post" enctype="multipart/form-data" novalidate>
+        {{ form.hidden_tag() }}
+        <div class="mb-3">{{ avatar(current_user, 80) }}</div>
+        {{ render_field(form.avatar, accept=".png,.jpg,.jpeg,.webp") }}
+        {% if current_user.profile.avatar %}{{ render_field(form.remove_avatar) }}{% endif %}
+        {{ render_field(form.bio, placeholder="Кілька слів про себе") }}
+        {{ render_field(form.location) }}
+        {{ render_field(form.email_notifications) }}
+        <div class="d-flex gap-2">
+            {{ form.submit(class="btn btn-success px-4") }}
+            <a href="{{ url_for('users.public_profile', username=current_user.username) }}" class="btn btn-outline-secondary">Скасувати</a>
+        </div>
+    </form>
+</section>
+{% endblock %}

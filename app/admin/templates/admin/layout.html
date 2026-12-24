@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<h1 class="h3 mb-3">Адмінпанель</h1>
+<ul class="nav nav-pills mb-4">
+    {% for endpoint, label in [('dashboard', 'Огляд'), ('users', 'Користувачі'), ('posts', 'Пости'), ('comments', 'Коментарі')] %}
+    <li class="nav-item"><a class="nav-link {{ 'active' if request.endpoint == 'admin.' ~ endpoint }}" href="{{ url_for('admin.' ~ endpoint) }}">{{ label }}</a></li>
+    {% endfor %}
+</ul>
+{% block admin %}{% endblock %}
+{% endblock %}

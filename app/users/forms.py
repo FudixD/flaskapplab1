@@ -1,9 +1,12 @@
 from flask_wtf import FlaskForm
+from flask_wtf.file import FileAllowed, FileField, FileSize
 from sqlalchemy import func
-from wtforms import BooleanField, PasswordField, StringField, SubmitField
+from werkzeug.datastructures import FileStorage
+from wtforms import BooleanField, PasswordField, StringField, SubmitField, TextAreaField
 from wtforms.validators import DataRequired, Email, EqualTo, Length, Regexp, ValidationError
 
 from app import db
+from app.images import InvalidImage, check_image
 from .models import User
 
 MAX_PASSWORD_BYTES = 72
@@ -71,3 +74,34 @@ class LoginForm(FlaskForm):
     password = PasswordField("Пароль", validators=[DataRequired(message="Введіть пароль.")])
     remember = BooleanField("Запам'ятати мене")
     submit = SubmitField("Увійти")
+
+
+class ProfileForm(FlaskForm):
+    bio = TextAreaField(
+        "Про себе",
+        render_kw={"rows": 4},
+        validators=[Length(max=500, message="Не більше 500 символів.")],
+    )
+    location = StringField("Місто", validators=[Length(max=80, message="Не більше 80 символів.")])
+    avatar = FileField(
+        "Аватар (PNG, JPG, WEBP, до 2 МБ)",
+        validators=[
+            FileAllowed(["png", "jpg", "jpeg", "webp"], "Дозволені лише файли PNG, JPG або WEBP."),
+            FileSize(max_size=2 * 1024 * 1024, message="Розмір аватара не може перевищувати 2 МБ."),
+        ],
+    )
+    remove_avatar = BooleanField("Прибрати поточний аватар")
+    email_notifications = BooleanField("Надсилати сповіщення на email")
+    submit = SubmitField("Зберегти")
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if not isinstance(self.avatar.data, FileStorage):
+            self.avatar.data = None
+
+    def validate_avatar(self, field):
+        if field.data:
+            try:
+                check_image(field.data.stream)
+            except InvalidImage as error:
+                raise ValidationError(str(error)) from error

@@ -1,0 +1,33 @@
+{% extends 'admin/layout.html' %}
+{% from "admin/_macros.html" import action, search with context %}
+{% from "macros/social_macros.html" import pagination with context %}
+
+{% block admin %}
+{{ search(q) }}
+<div class="card custom-card p-3">
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead><tr><th>Id</th><th>Користувач</th><th>Email</th><th>Роль</th><th>Стан</th><th>Дії</th></tr></thead>
+            <tbody>
+                {% for user in page.items %}
+                <tr>
+                    <td>{{ user.id }}</td>
+                    <td><a href="{{ url_for('users.public_profile', username=user.username) }}">{{ user.username }}</a></td>
+                    <td>{{ user.email }}</td>
+                    <td>{{ user.role }}</td>
+                    <td>{{ 'Заблоковано' if user.is_blocked else 'Активний' }}</td>
+                    <td class="text-nowrap">
+                        {% if user.id != current_user.id %}
+                        {{ action(url_for('admin.change_user', user_id=user.id, action='role'), 'Зняти адміна' if user.is_admin else 'Зробити адміном', 'btn-outline-primary', page, q) }}
+                        {{ action(url_for('admin.change_user', user_id=user.id, action='block'), 'Розблокувати' if user.is_blocked else 'Заблокувати', 'btn-outline-warning', page, q) }}
+                        {{ action(url_for('admin.change_user', user_id=user.id, action='delete'), 'Видалити', 'btn-outline-danger', page, q, 'Видалити користувача ' ~ user.username ~ ' разом з усіма його постами?') }}
+                        {% else %}<span class="text-muted">Це ви</span>{% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{{ pagination(page) }}
+{% endblock %}
