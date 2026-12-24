@@ -17,6 +17,8 @@
             <div class="col-md-6">{{ render_field(form.publish_date) }}</div>
             <div class="col-md-6">{{ render_field(form.category) }}</div>
         </div>
+        {{ render_field(form.author_id) }}
+        {{ render_field(form.tags, size=5) }}
         {{ render_field(form.is_active) }}
 
         <div class="d-flex gap-2">

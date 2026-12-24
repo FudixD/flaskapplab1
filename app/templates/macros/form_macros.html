@@ -10,7 +10,7 @@
 {% else %}
 <div class="mb-3">
     {{ field.label(class="form-label") }}
-    {% set css = "form-select" if field.type == "SelectField" else "form-control" %}
+    {% set css = "form-select" if field.type in ("SelectField", "SelectMultipleField") else "form-control" %}
     {% if field.errors %}
         {{ field(class=css ~ " is-invalid", placeholder=placeholder, **kwargs) }}
         <div class="invalid-feedback">

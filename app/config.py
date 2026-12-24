@@ -12,6 +12,7 @@ class Config:
     SECRET_KEY = os.environ.get("SECRET_KEY", "dev-secret-key")
     SQLALCHEMY_DATABASE_URI = os.environ.get("DATABASE_URL", "sqlite:///data.sqlite")
     SQLALCHEMY_TRACK_MODIFICATIONS = False
+    SQLALCHEMY_ECHO = os.environ.get("SQLALCHEMY_ECHO") == "1"
     MAX_CONTENT_LENGTH = 5 * 1024 * 1024
     LOG_DIR = os.path.join(BASE_DIR, "logs")
     PRODUCTS_DB = os.path.join(BASE_DIR, "data", "products.json")

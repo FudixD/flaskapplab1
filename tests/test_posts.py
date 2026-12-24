@@ -2,7 +2,8 @@ import unittest
 from datetime import datetime
 
 from app import create_app, db
-from app.posts.models import Post
+from app.posts.models import Post, Tag, post_tags
+from app.users.models import User
 
 
 class PostsTestCase(unittest.TestCase):
@@ -12,6 +13,11 @@ class PostsTestCase(unittest.TestCase):
         self.ctx = self.app.app_context()
         self.ctx.push()
         db.create_all()
+        self.user1 = User(username="user1", email="user1@ex.com", password="x")
+        self.user2 = User(username="user2", email="user2@ex.com", password="x")
+        self.tags = [Tag(name=name) for name in ("Python", "Flask", "Web")]
+        db.session.add_all([self.user1, self.user2, *self.tags])
+        db.session.commit()
         self.client = self.app.test_client()
 
     def tearDown(self):
@@ -25,6 +31,7 @@ class PostsTestCase(unittest.TestCase):
             "content": "Flask is a micro web framework",
             "posted": datetime(2026, 1, 10, 12, 0),
             "category": "tech",
+            "user": self.user1,
         }
         data.update(kwargs)
         post = Post(**data)
@@ -39,6 +46,8 @@ class PostsTestCase(unittest.TestCase):
             "is_active": "y",
             "publish_date": "2026-12-01T10:30",
             "category": "news",
+            "author_id": self.user2.id,
+            "tags": [self.tags[0].id, self.tags[2].id],
         }
         data.update(kwargs)
         return data
@@ -46,7 +55,7 @@ class PostsTestCase(unittest.TestCase):
     def test_post_model_defaults_and_repr(self):
         post = self.add_post()
         self.assertTrue(post.is_active)
-        self.assertEqual(post.author, "Anonymous")
+        self.assertEqual(post.tags, [])
         self.assertEqual(repr(post), "<Post id=1 title='Flask' category=tech>")
 
     def test_create_page_shows_form(self):
@@ -54,7 +63,12 @@ class PostsTestCase(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn(b'name="title"', response.data)
         self.assertIn(b'name="publish_date"', response.data)
-        self.assertNotIn(b'name="author"', response.data)
+        body = response.data.decode()
+        self.assertIn('name="author_id"', body)
+        self.assertIn(">user1</option>", body)
+        self.assertIn(">user2</option>", body)
+        self.assertIn('name="tags"', body)
+        self.assertIn(">Python</option>", body)
 
     def test_create_post(self):
         response = self.client.post("/post/create", data=self.form_data())
@@ -65,17 +79,23 @@ class PostsTestCase(unittest.TestCase):
         self.assertIsNotNone(post)
         self.assertEqual(post.category, "news")
         self.assertEqual(post.posted, datetime(2026, 12, 1, 10, 30))
-        self.assertEqual(post.author, "Anonymous")
+        self.assertEqual(post.user, self.user2)
+        self.assertCountEqual([tag.name for tag in post.tags], ["Python", "Web"])
 
         response = self.client.get("/post")
         self.assertIn(b"Post added successfully", response.data)
 
-    def test_create_post_author_from_session(self):
-        with self.client.session_transaction() as sess:
-            sess["username"] = "user1"
-        self.client.post("/post/create", data=self.form_data())
+    def test_create_post_without_tags(self):
+        self.client.post("/post/create", data=self.form_data(tags=[]))
         post = db.session.scalar(db.select(Post))
-        self.assertEqual(post.author, "user1")
+        self.assertEqual(post.tags, [])
+
+    def test_create_post_unknown_author_or_tag(self):
+        for bad in ({"author_id": 999}, {"tags": [999]}):
+            with self.subTest(bad=bad):
+                response = self.client.post("/post/create", data=self.form_data(**bad))
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(db.session.scalar(db.select(db.func.count(Post.id))), 0)
 
     def test_create_post_invalid(self):
         response = self.client.post("/post/create", data=self.form_data(title="", content="", category="bad"))
@@ -102,11 +122,11 @@ class PostsTestCase(unittest.TestCase):
         self.assertNotIn(b"TAIL", response.data)
 
     def test_detail_post(self):
-        post = self.add_post(author="user1")
+        post = self.add_post(tags=self.tags[:2])
         response = self.client.get(f"/post/{post.id}")
         body = response.data.decode()
         self.assertEqual(response.status_code, 200)
-        for text in ("Flask", "Flask is a micro web framework", "user1", "Технології", "2026-01-10 12:00", "Edit", "Delete"):
+        for text in ("Flask", "Flask is a micro web framework", "user1", "Технології", "2026-01-10 12:00", "#Python", "#Flask", "Edit", "Delete"):
             self.assertIn(text, body)
 
     def test_detail_post_not_found(self):
@@ -114,15 +134,25 @@ class PostsTestCase(unittest.TestCase):
         self.assertEqual(response.status_code, 404)
         self.assertIn(b"Page Not Found", response.data)
 
+    def test_detail_post_without_author(self):
+        post = self.add_post(user=None)
+        response = self.client.get(f"/post/{post.id}")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("Не вказано", response.data.decode())
+
     def test_update_form_prefilled(self):
-        post = self.add_post()
+        post = self.add_post(user=self.user2, tags=[self.tags[1]])
         response = self.client.get(f"/post/{post.id}/update")
         self.assertEqual(response.status_code, 200)
         self.assertIn(b'value="Flask"', response.data)
         self.assertIn(b'value="2026-01-10T12:00"', response.data)
+        body = response.data.decode()
+        self.assertIn(f'<option selected value="{self.user2.id}">user2</option>', body)
+        self.assertIn(f'<option selected value="{self.tags[1].id}">Flask</option>', body)
+        self.assertEqual(body.count("<option selected"), 3)
 
     def test_update_post(self):
-        post = self.add_post(author="user1")
+        post = self.add_post(tags=[self.tags[1]])
         response = self.client.post(f"/post/{post.id}/update",
                                     data=self.form_data(title="Flask 3", publish_date="2026-02-02T08:15"))
         self.assertEqual(response.status_code, 302)
@@ -132,7 +162,8 @@ class PostsTestCase(unittest.TestCase):
         self.assertEqual(post.title, "Flask 3")
         self.assertEqual(post.category, "news")
         self.assertEqual(post.posted, datetime(2026, 2, 2, 8, 15))
-        self.assertEqual(post.author, "user1")
+        self.assertEqual(post.user, self.user2)
+        self.assertCountEqual([tag.name for tag in post.tags], ["Python", "Web"])
 
     def test_update_can_deactivate(self):
         post = self.add_post()
@@ -158,6 +189,19 @@ class PostsTestCase(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn("видалено".encode(), response.data)
         self.assertIsNone(db.session.get(Post, post.id))
+
+    def test_delete_post_keeps_tags(self):
+        post = self.add_post(tags=self.tags[:2])
+        self.client.post(f"/post/{post.id}/delete")
+        self.assertEqual(db.session.scalar(db.select(db.func.count(Tag.id))), 3)
+        self.assertEqual(db.session.scalar(db.select(db.func.count()).select_from(post_tags)), 0)
+
+    def test_delete_user_deletes_posts(self):
+        self.add_post()
+        self.add_post(title="Other", user=self.user2)
+        db.session.delete(self.user1)
+        db.session.commit()
+        self.assertEqual([post.title for post in db.session.scalars(db.select(Post))], ["Other"])
 
     def test_delete_not_found(self):
         self.assertEqual(self.client.post("/post/999/delete").status_code, 404)

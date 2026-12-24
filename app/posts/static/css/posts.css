@@ -66,3 +66,25 @@
 .post-form {
     max-width: 720px;
 }
+
+.post-tags {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.post-tags-label {
+    color: #64748b;
+    font-size: 0.9rem;
+}
+
+.post-tag {
+    padding: 3px 10px;
+    border-radius: 999px;
+    background-color: #fff7ed;
+    border: 1px solid #fed7aa;
+    color: #c2410c;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
