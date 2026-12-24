@@ -6,4 +6,3 @@ instance/
 .env
 app/products/static/uploads/*
 !app/products/static/uploads/.gitkeep
-.claude/
