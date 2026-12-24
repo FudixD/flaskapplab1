@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="card custom-card p-4">
+    <h1 class="h3 text-center mb-4">Список користувачів ({{ users | length }})</h1>
+    {% if users %}
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-warning">
+                <tr><th>Id</th><th>Username</th><th>Email</th></tr>
+            </thead>
+            <tbody>
+                {% for user in users %}
+                <tr><td>{{ user.id }}</td><td>{{ user.username }}</td><td class="text-break">{{ user.email }}</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="text-center text-muted mb-0">Зареєстрованих користувачів поки немає.</p>
+    {% endif %}
+</div>
+{% endblock %}

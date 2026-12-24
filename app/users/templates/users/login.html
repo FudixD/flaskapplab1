@@ -1,22 +1,20 @@
 {% extends 'base.html' %}
+{% from "macros/form_macros.html" import render_field %}
 
 {% block content %}
 <div class="row justify-content-center">
-    <div class="col-md-6 col-lg-5">
+    <div class="col-md-8 col-lg-5">
         <div class="card custom-card p-4">
-            <h1 class="display-6 fw-light text-center mb-4">Login</h1>
-            <form method="post" action="{{ url_for('users.login') }}">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <div class="mb-3">
-                    <label for="username" class="form-label">User name</label>
-                    <input type="text" class="form-control" id="username" name="username" required autofocus>
-                </div>
-                <div class="mb-4">
-                    <label for="password" class="form-label">Password</label>
-                    <input type="password" class="form-control" id="password" name="password" required>
-                </div>
-                <button type="submit" class="btn btn-primary w-100">Sign in</button>
+            <h1 class="h3 text-center mb-1">Вхід</h1>
+            <p class="text-muted text-center mb-4">Введіть email і пароль</p>
+            <form method="post" novalidate>
+                {{ form.hidden_tag() }}
+                {{ render_field(form.email, placeholder="name@example.com", autocomplete="email") }}
+                {{ render_field(form.password, autocomplete="current-password") }}
+                {{ render_field(form.remember) }}
+                {{ form.submit(class="btn btn-primary w-100") }}
             </form>
+            <p class="text-center mt-3 mb-0">Ще немає акаунта? <a href="{{ url_for('users.register') }}">Зареєструватися</a></p>
         </div>
     </div>
 </div>

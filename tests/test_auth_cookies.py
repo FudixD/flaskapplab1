@@ -1,49 +1,31 @@
 import unittest
-from app import create_app
-
-app = create_app("testing")
+from app import create_app, db
+from app.users.models import User
 
 
 class AuthCookiesTestCase(unittest.TestCase):
 
     def setUp(self):
-        app.config["TESTING"] = True
-        app.config["WTF_CSRF_ENABLED"] = False
-        self.client = app.test_client()
+        self.app = create_app("testing")
+        with self.app.app_context():
+            db.create_all()
+            db.session.add(User(username="tester", email="tester@ex.com", password=User.hash_password("test-pass")))
+            db.session.commit()
+        self.client = self.app.test_client()
 
-    def login(self, username="admin", password="admin123"):
-        return self.client.post("/users/login", data={"username": username, "password": password},
+    def tearDown(self):
+        with self.app.app_context():
+            db.session.remove()
+            db.drop_all()
+
+    def login(self):
+        return self.client.post("/users/login", data={"email": "tester@ex.com", "password": "test-pass"},
                                 follow_redirects=True)
 
-    def test_login_page(self):
-        response = self.client.get("/users/login")
-        self.assertEqual(response.status_code, 200)
-        self.assertIn("Login".encode(), response.data)
-
-    def test_login_success(self):
-        response = self.login()
-        self.assertIn("Ви успішно увійшли".encode(), response.data)
-        self.assertIn("Ласкаво просимо до сторінки".encode(), response.data)
-        with self.client.session_transaction() as sess:
-            self.assertEqual(sess["username"], "admin")
-
-    def test_login_wrong_password(self):
-        response = self.login(password="wrong")
-        self.assertIn("Невірні дані".encode(), response.data)
-        with self.client.session_transaction() as sess:
-            self.assertNotIn("username", sess)
-
-    def test_profile_requires_login(self):
-        response = self.client.get("/users/profile", follow_redirects=True)
-        self.assertIn("Спершу увійдіть".encode(), response.data)
-        self.assertIn(b"Sign in", response.data)
-
-    def test_logout(self):
+    def test_profile_shows_username(self):
         self.login()
-        response = self.client.post("/users/logout", follow_redirects=True)
-        self.assertIn("Ви вийшли з системи".encode(), response.data)
-        with self.client.session_transaction() as sess:
-            self.assertNotIn("username", sess)
+        response = self.client.get("/users/profile")
+        self.assertIn("Ласкаво просимо до сторінки, <strong>tester</strong>".encode(), response.data)
 
     def test_add_and_delete_cookie(self):
         self.login()

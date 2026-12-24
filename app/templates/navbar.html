@@ -23,24 +23,29 @@
                     <li class="nav-item">
                         <a class="nav-link" href="{{ url_for('posts.all_posts') }}">Пости</a>
                     </li>
+                    {% if current_user.is_authenticated %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('users.list_users') }}">Користувачі</a>
+                    </li>
+                    {% endif %}
                 </ul>
                 <ul class="navbar-nav ms-auto mb-2 mb-lg-0 align-items-lg-center gap-lg-2">
+                    {% if current_user.is_authenticated %}
                     <li class="nav-item">
-                        <a class="nav-link" href="{{ url_for('users.profile') }}">Профіль</a>
-                    </li>
-                    {% if session.get('username') %}
-                    <li class="nav-item">
-                        <span class="navbar-text text-light small">👤 {{ session['username'] }}</span>
+                        <a class="nav-link" href="{{ url_for('users.account') }}">Профіль</a>
                     </li>
                     <li class="nav-item">
                         <form method="post" action="{{ url_for('users.logout') }}" class="d-inline">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                            <button type="submit" class="btn btn-link nav-link">Вийти</button>
+                            <button type="submit" class="btn btn-link nav-link">Вихід</button>
                         </form>
                     </li>
                     {% else %}
                     <li class="nav-item">
                         <a class="nav-link" href="{{ url_for('users.login') }}">Вхід</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('users.register') }}">Реєстрація</a>
                     </li>
                     {% endif %}
                     <li class="nav-item">
