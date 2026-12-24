@@ -13,4 +13,4 @@ def setup_storage(state):
     repo.init_storage(app.config["PRODUCTS_DB"])
 
 
-from . import repo, views
+from . import models, repo, views

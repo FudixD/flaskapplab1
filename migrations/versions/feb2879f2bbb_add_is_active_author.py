@@ -1,3 +1,4 @@
+"""Add is_active and author to posts"""
 from alembic import op
 import sqlalchemy as sa
 
@@ -18,4 +19,3 @@ def downgrade():
     with op.batch_alter_table('posts', schema=None) as batch_op:
         batch_op.drop_column('author')
         batch_op.drop_column('is_active')
-
